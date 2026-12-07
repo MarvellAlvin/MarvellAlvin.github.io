@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Netflix Token Link Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0c10;
+      --surface: #12161f;
+      --surface-2: #1a1f2b;
+      --border: #262c3a;
+      --border-light: #2f3647;
+      --text: #eef2f6;
+      --text-muted: #8b95a5;
+      --text-dim: #5a6376;
+      --accent: #6c5ce7;
+      --accent-2: #a29bfe;
+      --accent-glow: rgba(108, 92, 231, 0.4);
+      --success: #00b894;
+      --success-bg: rgba(0, 184, 148, 0.12);
+      --error: #e74c3c;
+      --error-bg: rgba(231, 76, 60, 0.1);
+      --warning: #fdcb6e;
+      --warning-bg: rgba(253, 203, 110, 0.1);
+      --netflix-red: #e50914;
+      --radius: 16px;
+      --font: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 32px 16px;
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(229, 9, 20, 0.10) 0%, transparent 45%),
+        radial-gradient(circle at 85% 100%, rgba(108, 92, 231, 0.12) 0%, transparent 45%);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 40px 32px;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.9);
+    }
+
+    /* ---------- HEADER ---------- */
+    .header { text-align: center; margin-bottom: 32px; }
+    .header .logo {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 1.75rem; font-weight: 700; letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+    .header .logo .nf {
+      color: var(--netflix-red);
+      text-shadow: 0 0 24px rgba(229, 9, 20, 0.6);
+    }
+    .header .logo .brand {
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header p { color: var(--text-muted); font-size: 0.9rem; }
+
+    /* ---------- FORM ---------- */
+    .form-group { margin-bottom: 18px; }
+    label {
+      display: block; font-size: 0.78rem; font-weight: 600;
+      color: var(--text-muted); margin-bottom: 8px;
+      text-transform: uppercase; letter-spacing: 0.6px;
+    }
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '\f078'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
+      position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+      color: var(--text-muted); pointer-events: none; font-size: 0.75rem;
+    }
+    select {
+      width: 100%; padding: 14px 44px 14px 16px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; color: var(--text); font-family: var(--font);
+      font-size: 1rem; cursor: pointer; appearance: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    select:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    select option { background: var(--surface); color: var(--text); }
+
+    .btn-generate {
+      width: 100%; padding: 16px;
+      background: linear-gradient(135deg, var(--netflix-red), #b00710);
+      border: none; border-radius: 12px; color: white;
+      font-family: var(--font); font-size: 1rem; font-weight: 600;
+      cursor: pointer; transition: transform 0.15s, box-shadow 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-top: 8px;
+    }
+    .btn-generate:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(229, 9, 20, 0.35);
+    }
+    .btn-generate:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* ---------- LOADING ---------- */
+    .loading { display: none; text-align: center; padding: 28px; }
+    .loading.active { display: block; }
+    .spinner {
+      width: 42px; height: 42px; margin: 0 auto 14px;
+      border: 3px solid var(--border); border-top-color: var(--netflix-red);
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading p { color: var(--text-muted); font-size: 0.9rem; }
+
+    /* ---------- ERROR ---------- */
+    .error-box {
+      display: none; margin-top: 24px; padding: 16px 20px;
+      background: var(--error-bg); border: 1px solid rgba(231, 76, 60, 0.3);
+      border-radius: 12px; color: #ff8a80; font-size: 0.9rem; line-height: 1.6;
+      animation: fadeIn 0.3s ease;
+    }
+    .error-box.active { display: block; }
+    .error-box i { margin-right: 8px; }
+
+    /* ---------- RESULT ---------- */
+    .result { display: none; margin-top: 28px; animation: fadeIn 0.4s ease; }
+    .result.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px; position: relative; overflow: hidden;
+    }
+    .result-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--netflix-red), var(--accent), var(--success));
+    }
+
+    .result-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 600; letter-spacing: 0.3px;
+    }
+    .badge-success { background: var(--success-bg); color: var(--success); border: 1px solid rgba(0,184,148,0.3); }
+    .badge-country { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    /* Tabs */
+    .link-tabs {
+      display: flex; gap: 6px; margin-bottom: 14px;
+      background: var(--surface); padding: 5px; border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .tab {
+      flex: 1; padding: 10px 8px; background: none; border: none;
+      color: var(--text-muted); font-family: var(--font);
+      font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      border-radius: 8px; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      background: linear-gradient(135deg, var(--accent), #8e7cf0);
+      color: white; box-shadow: 0 4px 14px var(--accent-glow);
+    }
+
+    .link-display { margin-bottom: 18px; }
+    .result-link {
+      display: block; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px 16px; color: var(--accent-2);
+      font-family: 'Courier New', monospace; font-size: 0.8rem;
+      word-break: break-all; text-decoration: none; line-height: 1.5;
+      max-height: 110px; overflow-y: auto; margin-bottom: 12px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .result-link:hover { border-color: var(--accent); background: var(--surface-2); }
+    .result-link::-webkit-scrollbar { width: 6px; }
+    .result-link::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .result-actions { display: flex; gap: 10px; }
+    .result-actions button {
+      flex: 1; padding: 11px; border: 1px solid var(--border);
+      border-radius: 10px; background: var(--surface); color: var(--text);
+      font-family: var(--font); font-size: 0.85rem; font-weight: 500;
+      cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .result-actions button:hover {
+      background: var(--surface-2); border-color: var(--accent);
+      color: var(--accent-2);
+    }
+
+    /* Meta row */
+    .meta-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-bottom: 20px;
+    }
+    .meta-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .meta-label {
+      display: block; font-size: 0.7rem; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;
+    }
+    .meta-value { font-size: 0.92rem; font-weight: 600; color: var(--text); }
+    .meta-value.warn { color: var(--warning); }
+    .meta-value.danger { color: var(--error); }
+
+    /* Account info */
+    .account-info {
+      border-top: 1px solid var(--border); padding-top: 18px;
+    }
+    .account-info h4 {
+      font-size: 0.75rem; text-transform: uppercase;
+      letter-spacing: 0.6px; color: var(--text-muted);
+      margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .info-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    }
+    .info-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .info-item .label {
+      font-size: 0.68rem; color: var(--text-dim);
+      text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600;
+    }
+    .info-item .value { font-size: 0.83rem; color: var(--text); word-break: break-word; }
+
+    /* ---------- RIWAYAT ---------- */
+    .history {
+      margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border);
+    }
+    .history h3 {
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--text-muted); margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .history-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px; font-size: 0.8rem;
+    }
+    .history-item .country-tag {
+      background: var(--accent); color: white; padding: 3px 9px;
+      border-radius: 5px; font-weight: 600; font-size: 0.7rem;
+      flex-shrink: 0; letter-spacing: 0.3px;
+    }
+    .history-item .time {
+      flex: 1; color: var(--text-muted); font-size: 0.75rem;
+    }
+    .history-item button {
+      background: none; border: none; color: var(--accent-2);
+      cursor: pointer; padding: 4px 6px; font-size: 0.85rem;
+      border-radius: 6px; transition: background 0.2s;
+    }
+    .history-item button:hover { background: var(--surface-2); }
+
+    /* ---------- FOOTER ---------- */
+    .footer {
+      margin-top: 24px; text-align: center; font-size: 0.72rem;
+      color: var(--text-dim); line-height: 1.6;
+    }
+    .footer a { color: var(--accent-2); text-decoration: none; }
+
+    /* ---------- RESPONSIF ---------- */
+    @media (max-width: 560px) {
+      .app { padding: 28px 20px; }
+      .header .logo { font-size: 1.4rem; }
+      .info-grid { grid-template-columns: 1fr; }
+      .meta-row { grid-template-columns: 1fr; }
+      .result-actions { flex-direction: column; }
+      .tab span.tab-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <!-- HEADER -->
+    <div class="header">
+      <div class="logo">
+        <i class="fas fa-play-circle nf"></i>
+        <span class="brand">NFToken Generator</span>
+      </div>
+      <p>Generate link akses Netflix berdasarkan kode negara.</p>
+    </div>
+
+    <!-- FORM -->
+    <div class="form-group">
+      <label for="country">Pilih Negara</label>
+      <div class="select-wrap">
+        <select id="country">
+          <option value="ID" selected>🇮🇩 Indonesia (ID)</option>
+          <option value="US">🇺🇸 Amerika Serikat (US)</option>
+          <option value="GB">🇬🇧 Inggris (GB)</option>
+          <option value="JP">🇯🇵 Jepang (JP)</option>
+          <option value="KR">🇰🇷 Korea Selatan (KR)</option>
+          <option value="SG">🇸🇬 Singapura (SG)</option>
+          <option value="MY">🇲🇾 Malaysia (MY)</option>
+          <option value="TH">🇹🇭 Thailand (TH)</option>
+          <option value="PH">🇵🇭 Filipina (PH)</option>
+          <option value="VN">🇻🇳 Vietnam (VN)</option>
+          <option value="IN">🇮🇳 India (IN)</option>
+          <option value="AU">🇦🇺 Australia (AU)</option>
+          <option value="CA">🇨🇦 Kanada (CA)</option>
+          <option value="DE">🇩🇪 Jerman (DE)</option>
+          <option value="FR">🇫🇷 Prancis (FR)</option>
+          <option value="BR">🇧🇷 Brasil (BR)</option>
+          <option value="MX">🇲🇽 Meksiko (MX)</option>
+          <option value="TR">🇹🇷 Turki (TR)</option>
+          <option value="SA">🇸🇦 Arab Saudi (SA)</option>
+          <option value="AE">🇦🇪 UEA (AE)</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-generate" id="generateBtn">
+      <i class="fas fa-bolt"></i> Generate Link
+    </button>
+
+    <!-- LOADING -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Menghubungi server API...</p>
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-box" id="errorBox">
+      <i class="fas fa-exclamation-circle"></i>
+      <span id="errorMessage"></span>
+    </div>
+
+    <!-- HASIL -->
+    <div class="result" id="result">
+      <div class="result-card">
+        <div class="result-topbar">
+          <span class="badge badge-success">
+            <i class="fas fa-check-circle"></i> Berhasil
+          </span>
+          <span class="badge badge-country" id="countryBadge">🇮🇩 Indonesia</span>
+        </div>
+
+        <!-- Tabs -->
+        <div class="link-tabs" role="tablist">
+          <button class="tab active" data-tab="browser">
+            <i class="fas fa-desktop"></i> <span class="tab-label">Browser</span>
+          </button>
+          <button class="tab" data-tab="mobile">
+            <i class="fas fa-mobile-alt"></i> <span class="tab-label">Mobile</span>
+          </button>
+          <button class="tab" data-tab="tv">
+            <i class="fas fa-tv"></i> <span class="tab-label">TV</span>
+          </button>
+        </div>
+
+        <div class="link-display">
+          <a class="result-link" id="resultLink" href="#" target="_blank" rel="noopener noreferrer"></a>
+          <div class="result-actions">
+            <button id="copyBtn"><i class="fas fa-copy"></i> Salin</button>
+            <button id="openBtn"><i class="fas fa-external-link-alt"></i> Buka</button>
+          </div>
+        </div>
+
+        <!-- Meta -->
+        <div class="meta-row">
+          <div class="meta-item">
+            <span class="meta-label"><i class="fas fa-clock"></i> Kedaluwarsa</span>
+            <span class="meta-value" id="expiresValue">—</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label"><i class="fas fa-bolt"></i> Sisa Permintaan</span>
+            <span class="meta-value" id="remainingValue">—</span>
+          </div>
+        </div>
+
+        <!-- Account Info -->
+        <div class="account-info" id="accountInfo">
+          <h4><i class="fas fa-user-circle"></i> Informasi Akun</h4>
+          <div class="info-grid" id="infoGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIWAYAT -->
+    <div class="history" id="historySection" style="display:none;">
+      <h3><i class="fas fa-history"></i> Riwayat Terakhir</h3>
+      <ul class="history-list" id="historyList"></ul>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+      Data dari <a href="https://nftoken-psi.vercel.app" target="_blank" rel="noopener">NFToken API</a>.<br>
+      Terimakasih Cmnty
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // ---------- KONFIGURASI ----------
+      const API_BASE = 'https://nftoken-psi.vercel.app/api/nftoken-link';
+      const STORAGE_KEY = 'nftoken_history_v2';
+      const MAX_HISTORY = 5;
+
+      // ---------- DOM ----------
+      const countrySelect = document.getElementById('country');
+      const generateBtn   = document.getElementById('generateBtn');
+      const loadingEl     = document.getElementById('loading');
+      const errorBox      = document.getElementById('errorBox');
+      const errorMessage  = document.getElementById('errorMessage');
+      const resultEl      = document.getElementById('result');
+      const resultLink    = document.getElementById('resultLink');
+      const copyBtn       = document.getElementById('copyBtn');
+      const openBtn       = document.getElementById('openBtn');
+      const countryBadge  = document.getElementById('countryBadge');
+      const expiresValue  = document.getElementById('expiresValue');
+      const remainingValue= document.getElementById('remainingValue');
+      const infoGrid      = document.getElementById('infoGrid');
+      const accountInfoEl = document.getElementById('accountInfo');
+      const historySection= document.getElementById('historySection');
+      const historyList   = document.getElementById('historyList');
+      const tabs          = document.querySelectorAll('.tab');
+
+      let currentData = null;   // { browserLink, mobileLink, tvLink, ... }
+      let currentTab  = 'browser';
+      let countdownTimer = null;
+
+      // ---------- UTIL ----------
+      const escapeHtml = (s) => {
+        const d = document.createElement('div');
+        d.textContent = String(s ?? '');
+        return d.innerHTML;
+      };
+
+      const flagEmoji = (code) => {
+        if (!code || code.length !== 2) return '🌐';
+        return code.toUpperCase().replace(/./g, c =>
+          String.fromCodePoint(127397 + c.charCodeAt(0))
+        );
+      };
+
+      // ---------- GENERATE ----------
+      async function generateLink() {
+        const country = countrySelect.value.trim().toUpperCase();
+        if (!/^[A-Z]{2}$/.test(country)) {
+          return showError('Kode negara harus 2 huruf (contoh: ID, US, IN).');
+        }
+
+        const url = `${API_BASE}/${encodeURIComponent(country)}/generate`;
+        setLoading(true);
+        hideError();
+        resultEl.classList.remove('active');
+
+        try {
+          const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+
+          // Parse JSON, tapi tangkap jika bukan JSON (misal HTML error page)
+          let payload;
+          try {
+            payload = await res.json();
+          } catch {
+            throw new Error(`Respons server bukan JSON (HTTP ${res.status}).`);
+          }
+
+          // Cek field "status" dari API
+          if (payload.status === false) {
+            throw new Error(payload.message || 'Permintaan ditolak oleh API.');
+          }
+
+          if (!payload.data) {
+            throw new Error('Field "data" tidak ditemukan dalam respons API.');
+          }
+
+          // Simpan & render
+          currentData = payload.data;
+          renderResult(payload.data);
+          saveToHistory(country, payload.data);
+        } catch (err) {
+          console.error('[NFToken] Error:', err);
+
+          let msg = err.message || 'Terjadi kesalahan tidak diketahui.';
+          if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+            msg = 'Gagal terhubung ke API. Kemungkinan server memblokir CORS dari domain ini. ' +
+                  'Solusi: gunakan serverless function (Vercel/Netlify) sebagai proxy.';
+          }
+          showError(msg);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      // ---------- RENDER HASIL ----------
+      function renderResult(data) {
+        // Country badge
+        const flag = flagEmoji(data.country_code);
+        countryBadge.textContent = `${flag} ${data.country_name || data.country_code || '—'}`;
+
+        // Tabs: default browser
+        currentTab = 'browser';
+        tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === 'browser'));
+        updateLinkDisplay();
+
+        // Expires countdown
+        startCountdown(data.expires_at, data.expires);
+
+        // Remaining
+        const rem = data.remaining;
+        remainingValue.textContent = rem ?? '—';
+        remainingValue.className = 'meta-value';
+        if (rem === 0) remainingValue.classList.add('danger');
+        else if (rem === 1) remainingValue.classList.add('warn');
+
+        // Account info
+        if (Array.isArray(data.accountInfo) && data.accountInfo.length > 0) {
+          accountInfoEl.style.display = '';
+          infoGrid.innerHTML = data.accountInfo.map(item => `
+            <div class="info-item">
+              <span class="label">${escapeHtml(item.label)}</span>
+              <span class="value">${escapeHtml(item.value)}</span>
+            </div>
+          `).join('');
+        } else {
+          accountInfoEl.style.display = 'none';
+        }
+
+        resultEl.classList.add('active');
+        resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      // ---------- TAB SWITCHING ----------
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          if (!currentData) return;
+          currentTab = tab.dataset.tab;
+          tabs.forEach(t => t.classList.toggle('active', t === tab));
+          updateLinkDisplay();
+        });
+      });
+
+      function updateLinkDisplay() {
+        if (!currentData) return;
+        const map = {
+          browser: currentData.browserLink,
+          mobile:  currentData.mobileLink,
+          tv:      currentData.tvLink
+        };
+        const link = map[currentTab];
+        if (link) {
+          resultLink.textContent = link;
+          resultLink.href = link;
+        } else {
+          resultLink.textContent = 'Link tidak tersedia untuk jenis perangkat ini.';
+          resultLink.href = '#';
+        }
+      }
+
+      // ---------- COUNTDOWN ----------
+      function startCountdown(expiresAtStr, expiresUnix) {
+        if (countdownTimer) clearInterval(countdownTimer);
+
+        const target = expiresAtStr
+          ? new Date(expiresAtStr).getTime()
+          : (expiresUnix ? expiresUnix * 1000 : null);
+
+        if (!target || isNaN(target)) {
+          expiresValue.textContent = '—';
+          expiresValue.className = 'meta-value';
+          return;
+        }
+
+        const tick = () => {
+          const diff = target - Date.now();
+          if (diff <= 0) {
+            expiresValue.textContent = 'Sudah kedaluwarsa';
+            expiresValue.className = 'meta-value danger';
+            clearInterval(countdownTimer);
+            return;
+          }
+          const d = Math.floor(diff / 86400000);
+          const h = Math.floor((diff % 86400000) / 3600000);
+          const m = Math.floor((diff % 3600000) / 60000);
+          const s = Math.floor((diff % 60000) / 1000);
+
+          let txt;
+          if (d > 0)      txt = `${d}h ${h}j ${m}m`;
+          else if (h > 0) txt = `${h}j ${m}m ${s}d`;
+          else            txt = `${m}m ${s}d`;
+
+          expiresValue.textContent = txt;
+          expiresValue.className = 'meta-value';
+          if (diff < 3600000) expiresValue.classList.add('danger');
+          else if (diff < 86400000) expiresValue.classList.add('warn');
+        };
+        tick();
+        countdownTimer = setInterval(tick, 1000);
+      }
+
+      // ---------- AKSI ----------
+      copyBtn.addEventListener('click', async () => {
+        const link = resultLink.href;
+        if (!link || link === '#' || link === window.location.href + '#') return;
+        try {
+          await navigator.clipboard.writeText(link);
+          const orig = copyBtn.innerHTML;
+          copyBtn.innerHTML = '<i class="fas fa-check"></i> Tersalin!';
+          setTimeout(() => { copyBtn.innerHTML = orig; }, 1500);
+        } catch {
+          // Fallback
+          const ta = document.createElement('textarea');
+          ta.value = link; document.body.appendChild(ta);
+          ta.select(); document.execCommand('copy');
+          document.body.removeChild(ta);
+          alert('Link disalin.');
+        }
+      });
+
+      openBtn.addEventListener('click', () => {
+        const link = resultLink.href;
+        if (link && link !== '#' && !link.endsWith('/#')) {
+          window.open(link, '_blank', 'noopener,noreferrer');
+        }
+      });
+
+      // ---------- RIWAYAT ----------
+      function loadHistory() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+        catch { return []; }
+      }
+
+      function saveToHistory(country, data) {
+        const history = loadHistory();
+        const entry = {
+          country,
+          countryName: data.country_name,
+          browserLink: data.browserLink,
+          mobileLink:  data.mobileLink,
+          tvLink:      data.tvLink,
+          expiresAt:   data.expires_at,
+          timestamp:   Date.now()
+        };
+        // Hapus duplikat berdasarkan country + timestamp terdekat (5 menit)
+        const filtered = history.filter(h =>
+          !(h.country === country && Math.abs(h.timestamp - entry.timestamp) < 300000)
+        );
+        filtered.unshift(entry);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered.slice(0, MAX_HISTORY)));
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const history = loadHistory();
+        if (history.length === 0) { historySection.style.display = 'none'; return; }
+        historySection.style.display = 'block';
+
+        historyList.innerHTML = history.map((h, i) => {
+          const timeAgo = formatAgo(h.timestamp);
+          return `
+            <li class="history-item">
+              <span class="country-tag">${flagEmoji(h.country)} ${escapeHtml(h.country)}</span>
+              <span class="time">${escapeHtml(timeAgo)}</span>
+              <button data-index="${i}" class="reopen-btn" title="Buka link browser">
+                <i class="fas fa-arrow-right"></i>
+              </button>
+            </li>`;
+        }).join('');
+
+        historyList.querySelectorAll('.reopen-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const idx = parseInt(e.currentTarget.dataset.index, 10);
+            const h = loadHistory()[idx];
+            if (h && h.browserLink) {
+              window.open(h.browserLink, '_blank', 'noopener,noreferrer');
+            }
+          });
+        });
+      }
+
+      function formatAgo(ts) {
+        const diff = Date.now() - ts;
+        const m = Math.floor(diff / 60000);
+        if (m < 1) return 'Baru saja';
+        if (m < 60) return `${m} menit lalu`;
+        const h = Math.floor(m / 60);
+        if (h < 24) return `${h} jam lalu`;
+        return `${Math.floor(h / 24)} hari lalu`;
+      }
+
+      // ---------- UI STATE ----------
+      function setLoading(on) {
+        loadingEl.classList.toggle('active', on);
+        generateBtn.disabled = on;
+      }
+      function showError(msg) {
+        errorMessage.textContent = msg;
+        errorBox.classList.add('active');
+      }
+      function hideError() {
+        errorBox.classList.remove('active');
+      }
+
+      // ---------- INIT ----------
+      generateBtn.addEventListener('click', generateLink);
+      renderHistory();
+
+    })();
+  </script>
+</body>
+</html>
